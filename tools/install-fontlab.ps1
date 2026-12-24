@@ -16,7 +16,7 @@
 #
 # The first change to the startup script keeps the original as
 # startupScript.py.freelab-backup, and each change keeps the file it replaced as
-# startupScript.py.freelab-previous. Quit FontLab first or restart it afterwards:
+# startupScript.py.freelab-previous. Quit FontLab first or restart it afterward:
 # FontLab reads its Scripts folder and startup script when it starts.
 #
 # ASCII only: Windows PowerShell 5.1 reads a BOM-less script in the ANSI code page.
