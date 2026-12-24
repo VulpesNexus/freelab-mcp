@@ -1752,7 +1752,8 @@ FEA_KEYWORDS = frozenset(u"""anchor anchorDef anon anonymous base by contourpoin
     includeDFLT language languagesystem ligature ligComponent lookup lookupflag mark MarkAttachmentType markClass
     NULL parameters pos position required reversesub RightToLeft rsub script sub substitute subtable table
     useExtension UseMarkFilteringSet valueRecordDef""".split())
-# statements whose names are tags, labels, or flags, never glyphs; and tokens a label follows
+# statements whose names are tags, labels, or flags, never glyphs (but in a lookupflag's brackets: mark classes);
+# and tokens a label follows
 FEA_LABEL_STATEMENTS = frozenset(u"""anchorDef anon anonymous cvParameters feature featureNames include language
     languagesystem lookup lookupflag name nameid parameters script sizemenuname subtable table
     valueRecordDef""".split())
@@ -1785,8 +1786,8 @@ def _fea_names(code, glyphs):
             name = token[1:] if escaped else token
             if first:
                 statement = name  # (a statement starts with a keyword, never a glyph)
-            elif escaped or (name not in FEA_KEYWORDS and statement not in FEA_LABEL_STATEMENTS and
-                             prev not in FEA_LABEL_AFTER):
+            elif escaped or (name not in FEA_KEYWORDS and prev not in FEA_LABEL_AFTER and
+                             (statement not in FEA_LABEL_STATEMENTS or (statement == u"lookupflag" and depth))):
                 if depth and not escaped and u"-" in name and name not in glyphs:
                     parts = name.split(u"-")
                     ranges.append((match.start(), match.end(), parts[0], u"-".join(parts[1:])))
@@ -2596,10 +2597,10 @@ def op_remove_anchor(listener, args):
 
 
 def _feature_block(tag, code):
-    """None when code is exactly one top-level block, feature tag { ... } tag; (with comments and blank lines
-    around it); else why not. Braces are matched outside comments and strings, and nothing else may stand outside the
-    block: another feature, a lookup, a languagesystem line, or FontLab's #> and #< markers would ride
-    along into the font's feature code."""
+    """None when code is exactly one top-level block, feature tag { ... } tag; (or feature tag useExtension
+    { ... } tag;), with comments and blank lines around it; else why not. Braces are matched outside
+    comments and strings, and nothing else may stand outside the block: another feature, a lookup, a
+    languagesystem line, or FontLab's #> and #< markers would ride along into the font's feature code."""
     n, i = len(code), 0
 
     def skip_space_and_comments(i, markers_allowed):
@@ -2619,7 +2620,7 @@ def _feature_block(tag, code):
     i = skip_space_and_comments(i, False)
     if i < 0:
         return u"FontLab's #> and #< markers belong inside a block, not around it"
-    head = re.compile(u"feature\\s+%s\\s*\\{" % tag).match(code, i)
+    head = re.compile(u"feature\\s+%s(?:\\s+useExtension)?\\s*\\{" % tag).match(code, i)
     if head is None:
         return u"it must start with feature %s {" % tag
     i, depth = head.end(), 1

@@ -1634,6 +1634,8 @@ class ReviewTests(FontCase):
     def test_5_feature_code_is_exactly_one_block(self):
         good = u"# note\nfeature ss04 {\n  # a } in a comment\n  lookup x { sub A by B; } x;\n} ss04;\n# after\n"
         self.assertTrue(self.write("set_feature", {"tag": "ss04", "code": good})["changed"])
+        self.assertIsNone(fl._feature_block(u"ss04", u"feature ss04 useExtension { sub A by B; } ss04;"))
+        self.assertIsNotNone(fl._feature_block(u"ss04", u"feature ss04useExtension { sub A by B; } ss04;"))
         for bad in (u"feature ss04 { sub A by B; } ss04;\nfeature liga { sub A by V; } liga;",
                     u"lookup x { sub A by B; } x;\nfeature ss04 { lookup x; } ss04;",
                     u"languagesystem DFLT dflt;\nfeature ss04 { sub A by B; } ss04;",
@@ -2462,6 +2464,16 @@ class ReferenceTests(FontCase):
         self.assertEqual(fl._fea_uses(code, u"A-B", glyphs), (1, False))
         self.assertEqual(fl._fea_uses(code, u"B", glyphs), (0, False))
         self.assertEqual(fl._fea_uses(code, u"B", set([u"A", u"B"])), (0, True), "without that glyph: a range")
+
+    def test_the_marks_of_a_lookupflag_are_glyphs(self):
+        glyphs = set([u"acutecomb", u"gravecomb"])
+        for code in (u"lookupflag UseMarkFilteringSet [acutecomb gravecomb];",
+                     u"lookupflag MarkAttachmentType [acutecomb];"):
+            self.assertEqual(fl._fea_uses(code, u"acutecomb", glyphs), (1, False), code)
+        for code in (u"lookupflag RightToLeft IgnoreMarks;", u"lookupflag UseMarkFilteringSet @M;", u"lookupflag 0;"):
+            self.assertEqual(fl._fea_names(code, glyphs), ([], []), code)
+        self.assertEqual(fl._fea_rename(u"lookupflag UseMarkFilteringSet [acutecomb];", u"acutecomb", u"acute.x", glyphs),
+                         u"lookupflag UseMarkFilteringSet [acute.x];")
 
     def test_rename_rewrites_kerning_classes_and_feature_code_and_undoes_in_one_step(self):
         self.features.set_prefix(u"languagesystem DFLT dflt;\n@round = [O Q];\n# Q.alt and Qx stay\n")
