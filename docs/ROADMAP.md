@@ -31,9 +31,9 @@ Proven live on test fonts, with what FontLab did, in [FONTLAB7-API.md](FONTLAB7-
 - **Vertical metrics** (`get_vertical_metrics`, live 2026-11-27): each master's typo, hhea, and win values read from FontLab's model, as its export writes them, beside the font info copy the export overwrites ([FONTLAB7-API.md](FONTLAB7-API.md#font-info-and-vertical-metrics-as-exported-found-live-2026-11-27)).
 - **Whether the user is at FontLab** (`fontlab_status`'s `user`, live 2026-11-27): seconds since the last input, and whether FontLab is in front, without reading another program's window title.
 
-## Fixed since 1.3.0 (not yet released)
+## Fixed in 1.3.1
 
-The first four are proven by the test gate, not yet live in FontLab.
+The first three are proven live in FontLab 7.2 (for the second, both refusals; its rewrite of the names by the test gate only), and the fourth by the test gate only, since it concerns other systems than Windows.
 
 - `screenshot` with `source="screen"` refuses (`not_running`) a state file left by a FontLab that has closed. It trusted the process id in it, which Windows may have given to another program, and could picture that program's window.
 - `rename_glyph` and `delete_glyph` see the glyphs a `lookupflag` statement names in brackets (`UseMarkFilteringSet [acutecomb]`, `MarkAttachmentType [acutecomb]`): a delete is refused, and a rename is refused or, with `update_references`, rewrites them, as for any other use in feature code.
@@ -43,7 +43,7 @@ The first four are proven by the test gate, not yet live in FontLab.
 
 ## Known limits
 
-Nothing is outstanding, and nothing else is planned. What 1.3.0 leaves as it is, and why:
+Nothing is outstanding, and nothing else is planned. What 1.3.1 leaves as it is, and why:
 
 - **A floating panel of FontLab's** is not proven to be listed and walked by the window tools: FontLab 7 floats a panel by a drag only, which the tools do not do ([FONTLAB7-API.md](FONTLAB7-API.md#the-window-tools-130-still-to-prove-live)). A font tab undocked by *Window > Docking* is proven.
 - **Proven on fakes only** ([FONTLAB7-API.md](FONTLAB7-API.md#not-yet-proven-live)): `answer_dialog` refusing a question swapped for another within its 50 ms, a new shape the layer does not take, `set_prefix` inside a rename, the state file held by a second account, the `not_ready` refusal before FontLab's main window, and the refusal of a layer whose metrics come from an expression. The ordinary case of each is proven live.

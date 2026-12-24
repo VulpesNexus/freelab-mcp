@@ -27,7 +27,7 @@ import time
 import traceback
 import zlib
 
-VERSION = "1.3.0"
+VERSION = "1.3.1"
 PROTOCOL = 1
 HOST = "127.0.0.1"
 DEFAULT_PORT = 47761

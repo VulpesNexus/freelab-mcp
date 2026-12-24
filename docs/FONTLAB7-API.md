@@ -90,7 +90,7 @@ The rows below are new in 1.2.0, proven live on 2026-11-19 in FontLab 7.2.0 on t
 | Windows `kernel32`, `advapi32` | `CreateFileW` with a protected one-entry access list in its `SECURITY_ATTRIBUTES`, no sharing; `SetFileSecurityW` as the fallback | Win32, through `ctypes` | the state file and *opened.json* | **live** inside FontLab's Python: `icacls` shows one entry (the user, full access, nothing inherited) on both; `ping` says `state_file_private: true` |
 | Windows `user32`, `kernel32` (the server) | `GetLastInputInfo`, `GetTickCount`, `GetForegroundWindow`, `GetWindowThreadProcessId` | Win32, through `ctypes` | `fontlab_status`'s `user` | **live** (2026-11-27): FontLab's *Preferences* in front read `fontlab_in_front` true, another process's pid false; `idle_s` agreed with an outside reading to the second |
 | Windows `user32`, `gdi32` (the server) | `EnumWindows`, `GetWindowThreadProcessId`, `PrintWindow(hwnd, hdc, PW_RENDERFULLCONTENT)`, `StretchBlt` into a DIB, `SetThreadDpiAwarenessContext` | Win32, through `ctypes` | `screenshot` with `source="screen"` | **live** at 100 % display scaling: the main window full size (2576 × 1408, its frame included) and scaled, and *Coordinates Rounding* by title, with its title bar (496 × 233, where Qt's picture is 480 × 194); and at 150 % (2026-11-21, a Windows 10 test machine at 1920 × 1080, FontLab in its trial mode): real pixels, whole and sharp, each with its frame, the main window 1938 × 1028 (Qt's 1916 × 972), *Welcome to FontLab 7!* 1462 × 1106 (1440 × 1050), a script's question 982 × 446 (960 × 390), and the main window scaled down to 1600 × 849 |
-| Windows `kernel32` (the server) | `OpenProcess`, `GetProcessTimes`, `CloseHandle` | Win32, through `ctypes` | `screenshot` with `source="screen"` (whether the state file's process still runs) | new after 1.3.0; proven by the tests on a live process, not yet on FontLab's |
+| Windows `kernel32` (the server) | `OpenProcess`, `GetProcessTimes`, `CloseHandle` | Win32, through `ctypes` | `screenshot` with `source="screen"` (whether the state file's process still runs) | new in 1.3.1; **live**: a running FontLab's window is pictured, and the state file a closed FontLab left behind is refused as `not_running` |
 
 ## The window tools (1.3.0)
 
@@ -321,6 +321,13 @@ Found by FreeLab Script Suite (Font Check's *Write suggested values*, Family Aud
 | `flPackage` | `xHeight_value`, `capsHeight_value` | properties, the current master's | `vertical_metrics` | **live** (FreeLab Script Suite, 2026-11-24) |
 | `fgFont` | `info`: the same eight fields, `openTypeOS2Selection` (a list of bit numbers), `dict.flags.asDict()` | properties, method | `vertical_metrics` (the copy, Use Typo Metrics, Custom hhea linespacing) | **live** |
 
+## 1.3.1, found live
+
+FontLab 7.2.0, one test font from the corpus (Varela Round), never saved over its file.
+
+- **`useExtension` is kept.** `set_feature` stores `feature ss20 useExtension { ... } ss20;` as given, and `get_feature` returns it with the word.
+- **A glyph named in a `lookupflag`'s brackets** (`lookupflag UseMarkFilteringSet [at];`) counts as a use in feature code: `rename_glyph` and `delete_glyph` refuse it (`glyph_in_use`).
+
 ## Qt and PythonQt facts found by FreeLab Script Suite's dark mode (2026-11-26 and 27)
 
 For scripts and tools that read or drive FontLab's windows.
@@ -339,7 +346,6 @@ For scripts and tools that read or drive FontLab's windows.
 - **The state file against another account**: born with one entry (`icacls`); a second account holding it open was not tried.
 - **`not_ready` before FontLab's main window**: seen live as an error on 2026-11-21, fixed, and proven since by the tests' stand-in only.
 - **A layer whose metrics come from an expression**: `set_glyph_metrics` refuses it (`metrics_expression`); every font tried had none.
-- **A feature written with `useExtension`**: `set_feature_code` takes it as of a fix made after 1.3.0; whether FontLab keeps the word was not tried (code it does not keep is refused as `not_kept`).
 
 ### The window tools (1.3.0), still to prove live
 

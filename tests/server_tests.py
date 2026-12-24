@@ -146,8 +146,8 @@ class ToolTests(ServerCase):
         status = asyncio.run(server.fontlab_status())
         self.assertEqual(status["fonts_open"], 0)
         self.assertEqual(status["listener"]["listener"], fl.VERSION)
-        self.assertEqual(status["server"], "1.3.0")
-        self.assertEqual(fl.VERSION, "1.3.0")
+        self.assertEqual(status["server"], "1.3.1")
+        self.assertEqual(fl.VERSION, "1.3.1")
 
     def test_vertical_metrics_tool(self):
         self.open_sample()
