@@ -90,6 +90,7 @@ The rows below are new in 1.2.0, proven live on 2026-11-19 in FontLab 7.2.0 on t
 | Windows `kernel32`, `advapi32` | `CreateFileW` with a protected one-entry access list in its `SECURITY_ATTRIBUTES`, no sharing; `SetFileSecurityW` as the fallback | Win32, through `ctypes` | the state file and *opened.json* | **live** inside FontLab's Python: `icacls` shows one entry (the user, full access, nothing inherited) on both; `ping` says `state_file_private: true` |
 | Windows `user32`, `kernel32` (the server) | `GetLastInputInfo`, `GetTickCount`, `GetForegroundWindow`, `GetWindowThreadProcessId` | Win32, through `ctypes` | `fontlab_status`'s `user` | **live** (2026-11-27): FontLab's *Preferences* in front read `fontlab_in_front` true, another process's pid false; `idle_s` agreed with an outside reading to the second |
 | Windows `user32`, `gdi32` (the server) | `EnumWindows`, `GetWindowThreadProcessId`, `PrintWindow(hwnd, hdc, PW_RENDERFULLCONTENT)`, `StretchBlt` into a DIB, `SetThreadDpiAwarenessContext` | Win32, through `ctypes` | `screenshot` with `source="screen"` | **live** at 100 % display scaling: the main window full size (2576 × 1408, its frame included) and scaled, and *Coordinates Rounding* by title, with its title bar (496 × 233, where Qt's picture is 480 × 194); and at 150 % (2026-11-21, a Windows 10 test machine at 1920 × 1080, FontLab in its trial mode): real pixels, whole and sharp, each with its frame, the main window 1938 × 1028 (Qt's 1916 × 972), *Welcome to FontLab 7!* 1462 × 1106 (1440 × 1050), a script's question 982 × 446 (960 × 390), and the main window scaled down to 1600 × 849 |
+| Windows `kernel32` (the server) | `OpenProcess`, `GetProcessTimes`, `CloseHandle` | Win32, through `ctypes` | `screenshot` with `source="screen"` (whether the state file's process still runs) | new after 1.3.0; proven by the tests on a live process, not yet on FontLab's |
 
 ## The window tools (1.3.0)
 
@@ -336,11 +337,14 @@ For scripts and tools that read or drive FontLab's windows.
 - **A new shape the layer does not take** (Codex's finding 9): FontLab always took it; the read-back from the layer is proven on the fakes, the ordinary case live.
 - **`set_prefix` inside a rename**: no test font named a candidate glyph in its prefix outside the *Classes* panel's lines.
 - **The state file against another account**: born with one entry (`icacls`); a second account holding it open was not tried.
-
+- **`not_ready` before FontLab's main window**: seen live as an error on 2026-11-21, fixed, and proven since by the tests' stand-in only.
+- **A layer whose metrics come from an expression**: `set_glyph_metrics` refuses it (`metrics_expression`); every font tried had none.
+- **A feature written with `useExtension`**: `set_feature_code` takes it as of a fix made after 1.3.0; whether FontLab keeps the word was not tried (code it does not keep is refused as `not_kept`).
 
 ### The window tools (1.3.0), still to prove live
 
 - **A floating panel of FontLab's**: FontLab 7 has no `QDockWidget` (above), and a panel is undocked by a drag only, which these tools do not do; whether a panel floating so is listed as a window, and walked, is not proven. A font tab undocked by *Window > Docking* is (above).
+
 ### A font with no window tab (candidates)
 
 `bring_font_to_front`, `undo`, `compile_features`, `save_font`, and `close_font` choose a font's window tab, and refuse a font that has none (`not_found`). *Window > New Font Tab* (`actionOpen_Font_Window` in FreeLab Script Suite's notes) opens a tab of the current font only, so it cannot reach another. Calls to probe, one at a time, on a disposable font opened with no window: `flWorkspace.instance().closePackage(package)` and `flPackage.close(False)` (documented: *close(save=False)*) for closing; `fontlab.flItems.requestLoadingFont(path)` with the path of the font already open, to see whether FontLab brings it forward, opens a window of it, or opens it a second time. None is used yet.

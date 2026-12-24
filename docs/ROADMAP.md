@@ -13,7 +13,7 @@ What FreeLab Script Suite's live probes did by hand, as tools, each proven live 
 
 ## Done in 1.2.0 (proven live on 2026-11-19)
 
-Proven live on test fonts, with what FontLab did, in [FONTLAB7-API.md](FONTLAB7-API.md#120-found-live-2026-11-19). The live run fixed four things (a step of a font behind another got no title, so writes now record with their font in front; the compiler's line counts the prefix without the *Classes* panel's lines; smoothness is set after the node types; a quit closes FontLab's *Welcome* window) and Codex's review of 1.2.0 nine more (a close's or an open's answers outliving it, an answer reaching another question, an exemption bound to a path rather than a font, a write reported done though its History step failed, the compile output read again, feature code rewritten as words rather than glyph names, a new shape read from itself rather than the layer, an unbounded flattening of kerning, the token file made before it was private, and a GDI bitmap leaked on a failed capture).
+Proven live on test fonts, with what FontLab did, in [FONTLAB7-API.md](FONTLAB7-API.md#120-found-live-2026-11-19). The live run fixed four things (a step of a font behind another got no title, so writes now record with their font in front; the compiler's line counts the prefix without the *Classes* panel's lines; smoothness is set after the node types; a quit closes FontLab's *Welcome* window) and Codex's review of 1.2.0 ten more (a close's or an open's answers outliving it, an answer reaching another question, an exemption bound to a path rather than a font, a write reported done though its History step failed, the compile output read again, feature code rewritten as words rather than glyph names, a new shape read from itself rather than the layer, an unbounded flattening of kerning, the token file made before it was private, and a GDI bitmap leaked on a failed capture).
 
 - **Drawing contours** (`set_glyph_outline`) and **deleting glyphs** (`delete_glyph`), each one History step verified by a re-read.
 - **Kerning resolved** through classes (`get_kerning` with `resolved`): FontLab's own value (`getPlainPairsDict`) and one computed from the entries, side by side.
@@ -31,12 +31,22 @@ Proven live on test fonts, with what FontLab did, in [FONTLAB7-API.md](FONTLAB7-
 - **Vertical metrics** (`get_vertical_metrics`, live 2026-11-27): each master's typo, hhea, and win values read from FontLab's model, as its export writes them, beside the font info copy the export overwrites ([FONTLAB7-API.md](FONTLAB7-API.md#font-info-and-vertical-metrics-as-exported-found-live-2026-11-27)).
 - **Whether the user is at FontLab** (`fontlab_status`'s `user`, live 2026-11-27): seconds since the last input, and whether FontLab is in front, without reading another program's window title.
 
+## Fixed since 1.3.0 (not yet released)
+
+The first four are proven by the test gate, not yet live in FontLab.
+
+- `screenshot` with `source="screen"` refuses (`not_running`) a state file left by a FontLab that has closed. It trusted the process id in it, which Windows may have given to another program, and could picture that program's window.
+- `rename_glyph` and `delete_glyph` see the glyphs a `lookupflag` statement names in brackets (`UseMarkFilteringSet [acutecomb]`, `MarkAttachmentType [acutecomb]`): a delete is refused, and a rename is refused or, with `update_references`, rewrites them, as for any other use in feature code.
+- `set_feature_code` takes a feature written `feature tag useExtension { ... } tag;`.
+- `quit_fontlab` is refused (`unavailable`) off Windows, where it said that FontLab had closed without being able to tell.
+- *server/pyproject.toml* states the license in the form setuptools 77 and later take; setuptools stops supporting the old one on 2027-02-18.
+
 ## Known limits
 
 Nothing is outstanding, and nothing else is planned. What 1.3.0 leaves as it is, and why:
 
 - **A floating panel of FontLab's** is not proven to be listed and walked by the window tools: FontLab 7 floats a panel by a drag only, which the tools do not do ([FONTLAB7-API.md](FONTLAB7-API.md#the-window-tools-130-still-to-prove-live)). A font tab undocked by *Window > Docking* is proven.
-- **Proven on fakes, not reproducible live** ([FONTLAB7-API.md](FONTLAB7-API.md#not-yet-proven-live)): `answer_dialog` refusing a question swapped for another within its 50 ms, a new shape the layer does not take, `set_prefix` inside a rename, and the state file held by a second account. The ordinary case of each is proven live.
+- **Proven on fakes only** ([FONTLAB7-API.md](FONTLAB7-API.md#not-yet-proven-live)): `answer_dialog` refusing a question swapped for another within its 50 ms, a new shape the layer does not take, `set_prefix` inside a rename, the state file held by a second account, the `not_ready` refusal before FontLab's main window, and the refusal of a layer whose metrics come from an expression. The ordinary case of each is proven live.
 - **A font with no window tab** is refused (`not_found`) by the tools that bring a font to the front: open a tab of it in FontLab. No call found reaches such a font ([FONTLAB7-API.md](FONTLAB7-API.md#a-font-with-no-window-tab-candidates)).
 - **A class of the *Classes* panel** is refused by `update_references` and `remove_references`: no call to change one is proven ([FONTLAB7-API.md](FONTLAB7-API.md#classes-of-the-classes-panel-candidate)).
 - **An exception pair of a glyph named like its class** cannot be written: FontLab takes such a name as the class. `set_kerning_pair` writes the class pair given `@name`.
