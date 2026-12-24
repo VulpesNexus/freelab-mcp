@@ -611,6 +611,19 @@ class RiskyToolTests(WindowCase):
             asyncio.run(server.screenshot(source="desktop"))
         self.assertEqual(asyncio.run(server.screenshot())[1]["source"], "qt")
 
+    def test_screenshot_from_the_screen_refuses_a_state_file_left_by_a_closed_fontlab(self):
+        from unittest import mock
+        captured = []
+        with mock.patch.object(server.screen, "capture", lambda *args: captured.append(args)):
+            with mock.patch.object(server.screen, "running_since", lambda pid, written: False):
+                with self.assertRaisesRegex(RuntimeError, r"\[not_running\] .*has closed"):
+                    asyncio.run(server.screenshot(source="screen"))
+            gone = client.state_path().with_name("gone.json")  # (the listener stopped once its file was read)
+            with mock.patch.object(server, "state_path", lambda: gone):
+                with self.assertRaisesRegex(RuntimeError, r"\[not_running\] .*is gone"):
+                    asyncio.run(server.screenshot(source="screen"))
+        self.assertEqual(captured, [], "no window was pictured")
+
 
 class WindowDrivingTests(WindowCase):
     """The window tools through the real server, client, and listener: a script's tool window driven as a user
@@ -763,6 +776,19 @@ class ScreenTests(unittest.TestCase):
         self.assertEqual(activity(40, lambda: Api(40)), {"idle_s": 12.3, "fontlab_in_front": True})
         self.assertEqual(activity(40, lambda: Api(41))["fontlab_in_front"], False, "another program in front")
         self.assertEqual(activity(40, lambda: Api(None))["fontlab_in_front"], False, "no window in front")
+
+    def test_running_since(self):
+        class Api:
+            def __init__(self, started):
+                self.started = started
+
+            def process_started(self, pid):
+                return self.started
+
+        since, written = server.screen.running_since, 1793961600.0
+        self.assertFalse(since(40, written, lambda: Api(None)), "no such process")
+        self.assertFalse(since(40, written, lambda: Api(written + 60)), "another program, given the process id later")
+        self.assertTrue(since(40, written, lambda: Api(written - 60)))
 
     def test_which_window(self):
         choose = server.screen.choose_window
@@ -943,6 +969,15 @@ class LaunchTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "unsaved_changes"):
             asyncio.run(server.quit_fontlab())
         self.assertEqual(checks, [])
+
+    def test_quit_is_refused_off_windows(self):
+        from unittest import mock
+        self.fake_call([{"quitting": True}])
+        server.launcher.fontlab_running = lambda: False  # (as it says off Windows, whatever runs)
+        with mock.patch.object(server, "sys", mock.Mock(platform="darwin")):
+            with self.assertRaisesRegex(RuntimeError, r"\[unavailable\] quit_fontlab"):
+                asyncio.run(server.quit_fontlab())
+        self.assertEqual(self.pings, [], "nothing was sent")
 
     def test_quit_waits_for_the_process_to_end(self):
         self.fake_call([{"quitting": True}])

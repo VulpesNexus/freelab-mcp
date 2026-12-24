@@ -100,6 +100,14 @@ def capture(pid: int, title: str = "", max_width: int = 0,
         "window": window["title"], "width": out_width, "height": out_height, "source": "screen"}
 
 
+def running_since(pid: int, written: float, _api: Callable[[], Any] | None = None) -> bool:
+    """Whether the process pid is the one that wrote the listener's state file at written (seconds since the epoch):
+    it runs, and started before that. FontLab leaves the file behind when it closes, and Windows gives an ended
+    process's id to another program, whose windows are never pictured."""
+    started = (_api or _Win32)().process_started(pid)
+    return started is not None and started <= written + 1.0
+
+
 def user_activity(pid: int, _api: Callable[[], Any] | None = None) -> dict[str, Any] | None:
     """{"idle_s", "fontlab_in_front"}: seconds since the last keyboard or mouse input in this session, and
     whether the window in front is one of the process's. None off Windows. The window in front is told only
@@ -201,6 +209,25 @@ class _Win32:
         kernel32 = ctypes.WinDLL("kernel32")
         kernel32.GetTickCount.restype = wintypes.DWORD
         return (kernel32.GetTickCount() - info.dwTime) & 0xFFFFFFFF
+
+    def process_started(self, pid: int) -> float | None:
+        """When the process started (seconds since the epoch), or None when no such process can be read."""
+        ctypes, wintypes = self.ctypes, self.wintypes
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+        kernel32.OpenProcess.restype = wintypes.HANDLE
+        kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+        kernel32.GetProcessTimes.argtypes = [wintypes.HANDLE] + [ctypes.POINTER(wintypes.FILETIME)] * 4
+        handle = kernel32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            return None
+        try:
+            times = [wintypes.FILETIME() for _ in range(4)]  # (created, exited, kernel, user)
+            if not kernel32.GetProcessTimes(handle, *[ctypes.byref(t) for t in times]):
+                return None
+        finally:
+            kernel32.CloseHandle(handle)
+        return ((times[0].dwHighDateTime << 32) + times[0].dwLowDateTime) / 1e7 - 11644473600  # (1601 to 1970)
 
     def foreground_pid(self) -> int | None:
         """The process of the window in front, or None when there is none."""

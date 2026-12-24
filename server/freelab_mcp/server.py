@@ -22,7 +22,7 @@ from mcp.server.fastmcp import FastMCP, Image
 from pydantic import Field, Strict
 
 from . import __version__, launcher, risky, screen
-from .client import DEFAULT_TIMEOUT_S, ListenerError, call, read_state
+from .client import DEFAULT_TIMEOUT_S, START_HINT, ListenerError, call, read_state, state_path
 
 MAX_TIMEOUT_S = 600.0
 QUIT_WAIT_S = 60.0  # how long a restart waits for FontLab to close
@@ -757,6 +757,14 @@ async def screenshot(window: str = "", max_width: Int = 1600, source: str = "qt"
         if not isinstance(pid, int) or isinstance(pid, bool):
             raise RuntimeError("[bad_state] The listener's state file names no FontLab process (pid).")
         try:
+            written = await anyio.to_thread.run_sync(lambda: state_path().stat().st_mtime)
+        except OSError:  # (the listener stopped, or is being replaced, since the file was read)
+            raise RuntimeError("[not_running] The FreeLab listener stopped, or is starting again: its state file is "
+                               "gone since it was read. " + START_HINT) from None
+        if not await anyio.to_thread.run_sync(screen.running_since, pid, written):
+            raise RuntimeError("[not_running] The FreeLab listener is not running: its state file was left by a "
+                               "FontLab that has closed. " + START_HINT)
+        try:
             data, about = await anyio.to_thread.run_sync(functools.partial(screen.capture, pid, window, max_width))
         except screen.CaptureError as exc:
             raise RuntimeError(f"[{exc.code}] {exc.message}") from None
@@ -1225,6 +1233,9 @@ async def quit_fontlab(wait_s: float = 60.0, discard_changes: DiscardAll = False
     """
     if not 0 < wait_s <= MAX_TIMEOUT_S:
         raise RuntimeError(f"[bad_args] wait_s must be above 0 and at most {MAX_TIMEOUT_S:g}.")
+    if sys.platform != "win32":  # (FontLab's process is looked up on Windows only: its end could not be told)
+        raise RuntimeError("[unavailable] quit_fontlab works on Windows only: close FontLab yourself. Nothing was "
+                           "closed.")
     if discard_changes:
         await _call("quit", risky.require("quit_fontlab.discard_changes", {"discard_changes": True}))
     else:
